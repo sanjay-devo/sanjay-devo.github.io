@@ -1,0 +1,25 @@
+name: Update sitemap
+on:
+  schedule:
+    - cron: "30 0 * * *"   # daily 06:00 IST
+  workflow_dispatch:
+  push:
+    paths: ["scripts/build.py", ".github/workflows/sitemap.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python scripts/build.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit if changed
+        run: |
+          git config user.name "sitemap-bot"
+          git config user.email "sitemap-bot@users.noreply.github.com"
+          git add index.html sitemap.xml
+          git diff --cached --quiet || (git commit -m "Auto-update sitemap" && git push)
